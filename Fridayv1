@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FRIDAY" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+  <title>FRIDAY</title>
+
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23000'/%3E%3Ccircle cx='90' cy='90' r='50' fill='none' stroke='%2300f5d4' stroke-width='3' opacity='0.3'/%3E%3Ccircle cx='90' cy='90' r='35' fill='none' stroke='%2300f5d4' stroke-width='2' opacity='0.6'/%3E%3Ccircle cx='90' cy='90' r='18' fill='%2300f5d4' opacity='0.9'/%3E%3Ctext x='90' y='155' font-family='monospace' font-size='18' font-weight='bold' fill='%2300f5d4' text-anchor='middle'%3EFRIDAY%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Share+Tech+Mono&display=swap');
+
+    :root {
+      --cyan: #00f5d4;
+      --cyan-dim: #00f5d440;
+      --cyan-mid: #00f5d490;
+      --red: #ff2d55;
+      --bg: #020408;
+      --surface: #0a0f18;
+      --border: #0d2030;
+      --text: #cde8f0;
+      --text-dim: #4a7a8a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ── BOOT SCREEN ── */
+    #boot {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px;
+      transition: opacity 0.6s ease;
+    }
+    #boot.hidden { opacity: 0; pointer-events: none; }
+
+    .boot-logo {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 56px; font-weight: 700;
+      letter-spacing: 12px;
+      color: var(--cyan);
+      text-shadow: 0 0 30px var(--cyan), 0 0 60px var(--cyan-dim);
+      animation: pulseGlow 2s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%,100% { text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan-dim); }
+      50% { text-shadow: 0 0 40px var(--cyan), 0 0 80px var(--cyan-mid), 0 0 120px var(--cyan-dim); }
+    }
+
+    .boot-sub {
+      font-size: 11px; letter-spacing: 4px;
+      color: var(--text-dim); text-transform: uppercase;
+    }
+
+    .boot-bar-wrap {
+      width: 200px; height: 2px;
+      background: var(--border); border-radius: 2px; overflow: hidden;
+    }
+    .boot-bar {
+      height: 100%; width: 0%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      animation: loadBar 2s ease-in-out forwards;
+    }
+    @keyframes loadBar { to { width: 100%; } }
+
+    .boot-log {
+      font-size: 10px; color: var(--text-dim);
+      letter-spacing: 2px; height: 14px;
+      animation: logCycle 2s steps(1) forwards;
+    }
+
+    /* ── MAIN APP ── */
+    #app {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bot) + 8px);
+      opacity: 0; transition: opacity 0.8s ease;
+    }
+    #app.visible { opacity: 1; }
+
+    #app::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,245,212,0.015) 2px, rgba(0,245,212,0.015) 4px
+      );
+    }
+
+    .header {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-logo {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 28px; font-weight: 700; letter-spacing: 6px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px var(--cyan-dim);
+    }
+    .header-status {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10px; color: var(--text-dim); letter-spacing: 2px;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100% { opacity:1 } 50% { opacity:0.3 } }
+
+    .radar-wrap {
+      position: relative; z-index: 1;
+      display: flex; justify-content: center;
+      padding: 24px 0 16px;
+    }
+    .radar {
+      position: relative; width: 160px; height: 160px;
+    }
+    .radar svg { position: absolute; inset: 0; }
+    .radar-ring {
+      fill: none; stroke: var(--cyan); stroke-width: 1;
+      animation: radarPulse 3s ease-in-out infinite;
+    }
+    .radar-ring:nth-child(2) { animation-delay: 1s; }
+    .radar-ring:nth-child(3) { animation-delay: 2s; }
+    @keyframes radarPulse { 0%,100% { opacity:0.15 } 50% { opacity:0.5 } }
+
+    .radar-sweep {
+      transform-origin: 80px 80px;
+      animation: sweep 4s linear infinite;
+    }
+    @keyframes sweep { to { transform: rotate(360deg); } }
+
+    .radar-core {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--cyan-mid) 0%, var(--cyan-dim) 50%, transparent 70%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 2px;
+      color: var(--cyan);
+    }
+
+    .stats-row {
+      position: relative; z-index: 1;
+      display: flex; gap: 16px;
+      padding: 0 20px 16px;
+    }
+    .stat-item { flex: 1; }
+    .stat-label { font-size: 9px; letter-spacing: 3px; color: var(--text-dim); margin-bottom: 5px; }
+    .stat-bar-bg { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .stat-bar { height: 100%; border-radius: 2px; transition: width 1s ease; }
+    .stat-bar.cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .stat-bar.green { background: #39ff14; box-shadow: 0 0 6px #39ff14; }
+    .stat-bar.amber { background: #ffbe0b; box-shadow: 0 0 6px #ffbe0b; }
+    .stat-val { font-size: 10px; color: var(--text-dim); margin-top: 3px; text-align: right; }
+
+    .chat-wrap {
+      position: relative; z-index: 1;
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 0 20px;
+      display: flex; flex-direction: column; gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chat-wrap::-webkit-scrollbar { display: none; }
+
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 2px;
+      font-size: 13px; line-height: 1.5;
+      animation: msgIn 0.3s ease;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .msg.friday {
+      align-self: flex-start;
+      background: var(--surface);
+      border-left: 2px solid var(--cyan);
+      color: var(--text);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #051a2a;
+      border-right: 2px solid var(--text-dim);
+      color: var(--text-dim);
+    }
+    .msg-label { font-size: 9px; letter-spacing: 3px; margin-bottom: 4px; }
+    .msg.friday .msg-label { color: var(--cyan); }
+    .msg.user .msg-label { color: var(--text-dim); text-align: right; }
+
+    .typing-indicator {
+      display: none; align-items: center; gap: 4px;
+      padding: 10px 14px; max-width: 80px;
+      background: var(--surface); border-left: 2px solid var(--cyan);
+    }
+    .typing-indicator.show { display: flex; }
+    .typing-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--cyan);
+      animation: typeDot 1.2s ease-in-out infinite;
+    }
+    @keyframes typeDot {
+      0%,80%,100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .input-wrap {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px 0;
+      border-top: 1px solid var(--border);
+    }
+    .input-field {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 10px 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      caret-color: var(--cyan);
+    }
+
+    .send-btn {
+      width: 40px; height: 40px;
+      background: var(--cyan-dim);
+      border: 1px solid var(--cyan-mid);
+      border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .send-btn svg { width: 16px; height: 16px; fill: var(--cyan); }
+
+    .actions-row {
+      position: relative; z-index: 1;
+      display: flex; gap: 8px;
+      padding: 10px 20px 0;
+      overflow-x: auto;
+    }
+    .action-chip {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-size: 10px;
+      color: var(--text-dim);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    #install-banner {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      z-index: 200;
+      background: #051120;
+      border-top: 1px solid var(--cyan-mid);
+      padding: 14px 20px calc(var(--safe-bot) + 14px);
+      transform: translateY(0); transition: transform 0.4s ease;
+    }
+    #install-banner.hidden { transform: translateY(100%); }
+    .banner-title { font-size: 11px; letter-spacing: 3px; color: var(--cyan); }
+    .banner-steps { font-size: 11px; color: var(--text-dim); line-height: 1.6; }
+    .banner-close { position: absolute; top: 12px; right: 16px; color: var(--text-dim); }
+
+    .corner { position: fixed; z-index: 1; pointer-events: none; width: 20px; height: 20px; border: 2px solid var(--cyan-dim); }
+    .corner-tl { top: 0; left: 0; border-right: none; border-bottom: none; }
+    .corner-tr { top: 0; right: 0; border-left: none; border-bottom: none; }
+    .corner-bl { bottom: 0; left: 0; border-right: none; border-top: none; }
+    .corner-br { bottom: 0; right: 0; border-left: none; border-top: none; }
+  </style>
+</head>
+<body>
+
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div id="boot">
+  <div class="boot-logo">FRIDAY</div>
+  <div class="boot-sub">Elite Gaming AI · V39</div>
+  <div class="boot-bar-wrap"><div class="boot-bar"></div></div>
+  <div class="boot-log" id="boot-log">INITIALIZING SYSTEMS...</div>
+</div>
+
+<div id="app">
+  <div class="header">
+    <div class="header-logo">FRIDAY</div>
+    <div class="header-status"><div class="status-dot"></div><span>ONLINE · V39</span></div>
+  </div>
+
+  <div class="radar-wrap">
+    <div class="radar">
+      <svg viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="72" class="radar-ring"/>
+        <circle cx="80" cy="80" r="52" class="radar-ring"/>
+        <circle cx="80" cy="80" r="32" class="radar-ring"/>
+        <g class="radar-sweep">
+          <path d="M80 80 L80 8 A72 72 0 0 1 152 80 Z" fill="url(#sweep-grad)" opacity="0.25"/>
+        </g>
+        <defs>
+          <radialGradient id="sweep-grad" cx="0%" cy="100%" r="100%">
+            <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#00f5d4" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+      </svg>
+      <div class="radar-core">AI</div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-item">
+      <div class="stat-label">SYSTEM</div>
+      <div class="stat-bar-bg"><div class="stat-bar cyan" style="width:92%"></div></div>
+      <div class="stat-val">92%</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">VRAM</div>
+      <div class="stat-bar-bg"><div class="stat-bar green" style="width:34%"></div></div>
+      <div class="stat-val">34%</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">LATENCY</div>
+      <div class="stat-bar-bg"><div class="stat-bar amber" style="width:18%"></div></div>
+      <div class="stat-val">18ms</div>
+    </div>
+  </div>
+
+  <div class="actions-row" id="chips">
+    <div class="action-chip" onclick="launchGame('warframe')">▶ WARFRAME</div>
+    <div class="action-chip" onclick="launchGame('minecraft')">▶ MINECRAFT</div>
+    <div class="action-chip" onclick="launchGame('ppsspp')">▶ PPSSPP</div>
+    <div class="action-chip" onclick="launchGame('yugioh')">▶ YU-GI-OH</div>
+  </div>
+
+  <div class="chat-wrap" id="chat">
+    <div class="msg friday">
+      <div class="msg-label">FRIDAY</div>
+      V39 Lean Gamer online. Instagram is blocked. I'm ready to chat, text, or game, Boss.
+    </div>
+    <div class="typing-indicator" id="typing">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>
+  </div>
+
+  <div class="input-wrap">
+    <input class="input-field" id="input" type="text" placeholder="SEND COMMAND..." />
+    <div class="send-btn" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    </div>
+  </div>
+</div>
+
+<div id="install-banner" class="hidden">
+  <span class="banner-close" onclick="closeBanner()">✕</span>
+  <div class="banner-title">⚡ ADD TO HOME SCREEN</div>
+  <div class="banner-steps">Tap <b>Share ↑</b> → tap <b>"Add to Home Screen"</b>.</div>
+</div>
+
+<script>
+  // ── BOOT SEQUENCE ──
+  const bootLogs = ["LOADING NEURAL CORE...", "INDEXING GAME LIBRARY...", "SYSTEM READY."];
+  let logIdx = 0;
+  const logEl = document.getElementById('boot-log');
+  const logInterval = setInterval(() => {
+    if (logIdx < bootLogs.length) logEl.textContent = bootLogs[logIdx++];
+    else clearInterval(logInterval);
+  }, 420);
+
+  setTimeout(() => {
+    document.getElementById('boot').classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+  }, 2400);
+
+  // ── CHAT ENGINE ──
+  const chatEl = document.getElementById('chat');
+  const typingEl = document.getElementById('typing');
+  const inputEl = document.getElementById('input');
+
+  function addMsg(text, who) {
+    const m = document.createElement('div');
+    m.className = `msg ${who}`;
+    m.innerHTML = `<div class="msg-label">${who.toUpperCase()}</div>${text}`;
+    chatEl.insertBefore(m, typingEl);
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  // ── UPDATED APP LAUNCHER ──
+  const games = {
+    warframe:  { scheme: 'warframe://',   store: 'https://apps.apple.com/app/warframe/id1477030816', label: 'Warframe' },
+    minecraft: { scheme: 'minecraft://',  store: 'https://apps.apple.com/app/minecraft/id479516143', label: 'Minecraft' },
+    ppsspp:    { scheme: 'ppsspp://',     store: 'https://apps.apple.com/app/ppsspp-psp-emulator/id1496941092', label: 'PPSSPP' },
+    yugioh:    { scheme: 'masterduel://', store: 'https://apps.apple.com/app/yu-gi-oh-master-duel/id1601408691', label: 'Yu-Gi-Oh!' }
+  };
+
+  function launchGame(key) {
+    const g = games[key];
+    if (!g) return;
+
+    addMsg(`Initiating link to ${g.label}...`, 'user');
+    typingEl.classList.add('show');
+
+    setTimeout(() => {
+      typingEl.classList.remove('show');
+      addMsg(`Handshaking with ${g.label} core... stand by.`, 'friday');
+
+      // 1. ATTEMPT DIRECT OPEN
+      window.location.href = g.scheme;
+
+      // 2. HEARTBEAT CHECK
+      // If the page goes hidden, the app opened! 
+      // If we are still here after 3 seconds, offer the App Store.
+      const start = Date.now();
+      const checkInterval = setInterval(() => {
+        if (document.hidden || document.webkitHidden) {
+          clearInterval(checkInterval);
+        }
+        if (Date.now() - start > 3000) {
+          clearInterval(checkInterval);
+          if (!document.hidden) {
+            addMsg(`${g.label} not detected. Redirecting to App Store...`, 'friday');
+            setTimeout(() => { window.location.href = g.store; }, 1000);
+          }
+        }
+      }, 500);
+    }, 800);
+  }
+
+  function sendMsg() {
+    const val = inputEl.value.trim().toLowerCase();
+    if (!val) return;
+    inputEl.value = '';
+
+    if (games[val]) { launchGame(val); return; }
+    
+    addMsg(val, 'user');
+    typingEl.classList.add('show');
+    setTimeout(() => {
+      typingEl.classList.remove('show');
+      addMsg("Command logged. Systems nominal.", "friday");
+    }, 1000);
+  }
+
+  inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+  function closeBanner() { document.getElementById('install-banner').classList.add('hidden'); }
+</script>
+
+</body>
+</html>
